@@ -48,6 +48,50 @@ selected.toggleMembership(4)                     // inserts 4
 selected.toggleMembership(2)                     // removes 2
 ```
 
+### Checkpoint JSON
+
+`ModelCheckpoint` fixes the JSON keys. You choose the date format, and must set it on both the encoder and decoder.
+
+```swift
+import FormattingKit
+import Foundation
+
+let checkpoint = ModelCheckpoint(
+    id: UUID(uuidString: "11111111-2222-3333-4444-555555555555")!,
+    trainingRunID: UUID(uuidString: "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE")!,
+    versionTag: "v1",
+    storageKey: "example-checkpoint",
+    createdDate: Date(timeIntervalSince1970: 1_700_000_000)
+)
+
+let encoder = JSONEncoder()
+encoder.dateEncodingStrategy = .iso8601
+encoder.outputFormatting = .sortedKeys
+let data = try encoder.encode(checkpoint)
+
+let decoder = JSONDecoder()
+decoder.dateDecodingStrategy = .iso8601
+let decoded = try decoder.decode(ModelCheckpoint.self, from: data)
+print(decoded == checkpoint)                     // true
+```
+
+`data` holds this JSON, on one line:
+
+```json
+{
+  "created_at": "2023-11-14T22:13:20Z",
+  "id": "11111111-2222-3333-4444-555555555555",
+  "model_type": "whisper",
+  "status": "candidate",
+  "storage_key": "example-checkpoint",
+  "training_run_id": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE",
+  "version_tag": "v1"
+}
+```
+
+`size_bytes`, `eval_metrics` and `promoted_at` are optional and left out when `nil`. The seven keys above are required:
+decoding throws if one is missing, and doesn't fall back to the initializer's defaults. An unknown `status` also throws.
+
 ## Testing
 
 ```bash
